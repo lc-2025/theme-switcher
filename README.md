@@ -1,523 +1,265 @@
 # Theme Switcher
 
-A theme style selector.
+Accessible, unopinionated, and stateful React Light/Dark theme switch component powered by **Headless UI**, **Tailwind CSS v4**, and **TypeScript**.
 
-![Theme Switcher](./docs/preview.gif 'Theme Switcher')
+![Theme Switcher](./docs/preview.gif "Theme Switcher")
+
 [![Theme Switcher CI](https://github.com/lc-2025/theme-switcher/actions/workflows/ci.yml/badge.svg)](https://github.com/lc-2025/theme-switcher/actions/workflows/ci.yml) [![Theme Switcher CD](https://github.com/lc-2025/theme-switcher/actions/workflows/cd.yml/badge.svg)](https://github.com/lc-2025/theme-switcher/actions/workflows/cd.yml)
 
-## About
+**NPM Registry:** [https://npmjs.com/package/@lc-2025/theme-switcher](https://npmjs.com/package/@lc-2025/theme-switcher)
 
-_Theme Switcher_ is a stateful _React_ component based on _TailwindCSS_ and _HeadlessUI_ agnostic library for Light and Dark theme management.
-A totally customizable and adaptable ready-to-go utility provided as a _NPM_ package to speed up the workflow.
+---
 
-## Features
+## Overview
 
-- Personalizable layout and template
-- Theme state and storage management
-- Evironmental auto-detection (system & browser-based)
+**`@lc-2025/theme-switcher`** is a lightweight, tree-shakeable ESM component library built for **React 19** and **Tailwind CSS v4**. It encapsulates OS/browser color-scheme detection, persistent client state via [`@lc-2025/storage-manager`](https://github.com/lc-2025/storage-manager), and accessible switch primitives via **Headless UI**, while giving consumers full styling control via Tailwind utility overrides, custom CSS classes, or theme-aware icon variants.
 
-## Stack
+### Key Capabilities
 
-- **Languages**: JavaScript, Typescript, YAML, Bash
-- **Environments**: DOM
-- **Libraries**: Storage Manager, HeadlessUI, Testing Library
-- **Frameworks**: React, TailwindCSS, Jest
-- **Linters/Plugins**: ESLint, Prettier
-- **Compilers**: Babel, TypeScript
-- **Bundlers**: Rollup
-- **Testing**: Jest, Testing Library
-- **Versioning**: GitHub, Husky
-- **Continuous-Integration/Delivery**: GitHub Actions
-- **Deployment**: NPM Registry
+- **System & Persistent State Management:** Automatically detects `prefers-color-scheme` on first visit and persists explicit user preferences across sessions via `@lc-2025/storage-manager`.
+- **Zero-Lock-In Styling Architecture:** Supports Tailwind CSS v4 utility overrides, custom BEM/scoped CSS classes, or hybrid per-slot (`container`, `field`, `switch`, `iconDark`, `iconLight`) theme variants.
+- **Accessible by Default:** Built on `@headlessui/react` (`Switch`) with full keyboard interaction, focus rings, and ARIA state semantics.
+- **Modern Build & Supply-Chain Security:** Bundled as an ESM module with full TypeScript declarations via **Rollup**, tested with **Jest** & **Testing Library**, and published to NPM with **SLSA provenance** (`--provenance`).
+
+### Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Core & Peer Runtime** | React 19.2, TypeScript 5.9, Headless UI 2.2, Tailwind CSS 4.1 |
+| **State & Persistence** | React Context API, `@lc-2025/storage-manager` |
+| **Bundling & Transpilation** | Rollup 4 (`terser`, `postcss`, `typescript`), Babel 7 |
+| **Testing & Quality** | Jest 30, React Testing Library 16, ESLint 9, Prettier 3 |
+| **CI/CD & Distribution** | Node.js 22 LTS, Husky, GitHub Actions, NPM Registry (Provenance) |
+
+---
 
 ## Getting Started
 
-The package production version is available on _NPM_ at [https://npmjs.com/package/@lc-2025/theme-switcher](https://npmjs.com/package/@lc-2025/theme-switcher).
-For any contribution, maintanance and/or trial needs, please refer to the following specifications.
+### 1. Installation
 
-### Requirements
-
-_Theme Switcher_ is based on _React_, _TailwindCSS_ and _HeadlessUI_ libraries to provide its features.
-Please be sure to include these peer dependencies in your setup process.
-
-### Installation
-
-On terminal, from project root:
+Ensure peer dependencies (`react`, `tailwindcss`, `@headlessui/react`) are installed alongside the package:
 
 ```bash
-# Assuming React already installed
-
-npm i @lc-2025/theme-switcher tailwindcss @headlessui/react
+npm install @lc-2025/theme-switcher tailwindcss @headlessui/react
 ```
 
-### Configuration
+### 2. Tailwind CSS Configuration
 
-- Update the _TailwindCSS_ configuration:
+#### Tailwind CSS v4 (Recommended — CSS-First)
 
-```js
-// tailwind.config.{js|ts}
+Register the package `dist` folder as a `@source` and define class-based dark mode in your main stylesheet (e.g., `src/index.css` or `src/globals.css`):
 
+```css
+@import "tailwindcss";
+
+/* Register Theme Switcher compiled classes (adjust relative path as needed) */
+@source "../node_modules/@lc-2025/theme-switcher/dist";
+
+/* Enable class-based dark variant */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-primary: #000000;
+  --color-accent: #ffffff;
+}
+
+.dark {
+  --color-primary: #ffffff;
+  --color-accent: #000000;
+
+  background-color: var(--color-accent);
+  color: var(--color-primary);
+}
+```
+
+<details>
+<summary><strong>Legacy Tailwind CSS v3 Setup (<code>tailwind.config.{js,ts}</code>)</strong></summary>
+
+```ts
 const config = {
   content: [
     './src/**/*.{js,ts,jsx,tsx}',
-    // Include Theme Switcher classes as well
     './node_modules/@lc-2025/theme-switcher/**/*.js',
   ],
-  // Enable Dark-Mode support via class
   darkMode: 'class',
 };
 
 export default config;
 ```
+</details>
 
-- Update the global CSS file:
+### 3. Wrap Your Application Root
 
-```css
-/* i.e. {global|index}.css  */
+Wrap your application tree with `ThemeProvider` to expose theme state and synchronization across components:
 
-/* Import TailwindCSS */
-@import 'tailwindcss';
-
-/**
-* Register Theme Switcher as source
-* Please note that the path is relative to file location, i.e.
-* - <root>/src/style.css -> @source "../node_modules/...
-*/
-@source "../node_modules/@lc-2025/theme-switcher/dist";
-
-/* Override the default configuration */
-@custom-variant dark (&:where(.dark, .dark *));
-
-/* ... */
-```
-
-- Update the Root component:
-
-```jsx
-// i.e. main.{jsx|tsx}
-
-// ...
+```tsx
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { ThemeProvider } from '@lc-2025/theme-switcher';
+import App from './App';
+import './index.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {/* Include the Theme Switcher Context provider */}
     <ThemeProvider>
       <App />
     </ThemeProvider>
-  </StrictMode>,
-)
+  </StrictMode>
+);
 ```
 
-### Usage
+---
 
-- Define your CSS variables/rules:
+## Usage Examples
 
-```css
-/* i.e. {global|index}.css  */
+### Basic Usage & Reading Theme Context
 
-/* ... */
-
-@theme {
-  --black: #000;
-  --white: #fff;
-  --color-primary: var(--black);
-  --color-accent: var(--white);
-}
-
-/* Custom Dark-Mode rules */
-.dark {
-  --color-primary: var(--white);
-  --color-accent: var(--black);
-
-  background-color: var(--color-accent);
-  color: var(--color-primary);
-}
-
-/* ... */
-```
-
-- Include _Theme Switcher_ in your App (basic usage):
-
-```jsx
-// MyComponent.{jsx|tsx}
-
-import { useEffect } from 'react';
+```tsx
 import { ThemeSwitcher, useThemeContext } from '@lc-2025/theme-switcher';
 
-const MyComponent = () => {
-  // Styles definition
-  const style = {
-    // Pass class names to style properties
-    iconDark: 'my-dark-icon',
-    iconLight: 'my-light-icon',
-  };
-  // i.e. Check selected theme
-  const theme = useThemeContext();
-
-  useEffect(() => {
-    console.log(theme);
-  });
-
-  /**
-   * Icons
-   * May be any valid JSX/TSX element, i.e.:
-   * - Icon library nodes
-   * - Custom components
-   * - Native DOM nodes
-   * - Etc.
-   */
-  const iconDark = () => <>foo</>;
-
-  // ...
+export const NavbarThemeToggle = () => {
+  const theme = useThemeContext(); // 'light' | 'dark'
 
   return (
-    //...
-    <ThemeSwitcher
-      iconDark={iconDark}
-      iconLight={<span>bar</span>}
-      style={style}
-    />
-    //...
+    <div className="flex items-center gap-3">
+      <ThemeSwitcher
+        iconLight={<span>☀️</span>}
+        iconDark={<span>🌙</span>}
+      />
+      <span className="text-sm">Active theme: {theme}</span>
+    </div>
   );
 };
 ```
 
-#### Advanced usage
+### Tailwind CSS Slot Overrides
 
-- With _TailwindCSS_:
+Override any internal slot using Tailwind utility classes:
 
-```jsx
-// MyComponent.{jsx|tsx}
+```tsx
+import { ThemeSwitcher } from '@lc-2025/theme-switcher';
 
-  // ...
-
-  /**
-   * Styles definition
-   * Theme Switcher is built upon a default style as fallback
-   * Declare TailwindCSS classes or your custom ones to
-   * change the component layout/template.
-   * Default approach: TailwindCSS classes
-   */
+export const StyledToggle = () => {
   const styleOverride = {
     container: 'flex items-center mt-8',
     field: 'h-8 w-14 bg-blue-300 data-checked:bg-blue-300 data-focus:outline-blue-300',
     iconLight: 'font-bold mr-4 uppercase',
     iconDark: 'font-bold ml-4 uppercase',
-    switch: 'bg-blue-600 group-data-[checked]:bg-blue-600 group-data-checked:translate-x-6 size-6'
+    switch: 'bg-blue-600 group-data-[checked]:bg-blue-600 group-data-checked:translate-x-6 size-6',
   };
 
-  // ...
-
   return (
-    //...
-    {/* Styles override */}
     <ThemeSwitcher
-      iconDark={<>Dark</>}
       iconLight={<>Light</>}
+      iconDark={<>Dark</>}
       style={styleOverride}
     />
-    //...
   );
+};
 ```
 
-- With Custom classes:
+### Theme-Aware Icon & Slot Variants
 
-```css
-/* MyComponent.css */
+Pass `{ light, dark }` objects to dynamically swap icons or classes depending on the active theme:
 
-.my-container {
-  align-items: flex-start;
-  display: flex;
-  flex-direction: column;
-  margin: 2rem 0 0;
-  text-align: center;
+```tsx
+import { ThemeSwitcher } from '@lc-2025/theme-switcher';
 
-  .my-field {
-    height: 3rem;
-    margin: 0.5rem 0;
-    width: 6rem;
-
-    &.my-field--dark {
-      border: 2px dotted var(--color-primary);
-    }
-
-    &.my-field--light {
-      border: 1px solid var(--color-primary);
-    }
-  }
-
-  .my-icon-dark {
-    align-self: flex-end;
-
-    &.my-icon-dark--dark {
-      font-weight: bold;
-    }
-
-    &.my-icon-dark--light {
-      font-weight: normal;
-    }
-  }
-
-  .my-icon-light {
-    font-style: italic;
-  }
-}
-```
-
-```jsx
-// MyComponent.{jsx|tsx}
-
-/**
- * Assuming MyComponent.{css|jsx|tsx} under:
- * - <root>/css/MyComponent.css
- * - <root>/components/MyComponent.{jsx|tsx}
- */
-import '../css/MyComponent.css';
-
-  // ...
-
-  const styleCustom = {
-    // Total custom
-    container: 'my-container',
-    field: {
-      // Or mixed (Tailwind/Custom)
-      dark: 'my-field my-field--dark bg-red-300 data-checked:bg-red-300 data-focus:outline-red-300',
-      light: 'my-field my-field--light bg-yellow-300 data-checked:bg-yellow-300 data-focus:outline-yellow-300'
-    },
-    iconDark: {
-      dark: 'my-icon-dark my-icon-dark--dark',
-      light: 'my-icon-dark my-icon-dark--light'
-    },
-    iconLight: {
-      light: 'my-icon-light'
-    },
-  };
-
-  // ...
-
-  return (
-    //...
-    {/* Custom styles */}
-    <ThemeSwitcher
-      iconDark={<>Dark</>}
-      iconLight={<>Light</>}
-      style={styleCustom}
-    />
-    //...
-  );
-```
-
-- With default classes:
-
-```css
-/* i.e. {global|index|MyComponent}.css  */
-
-/* Default CSS classes reference */
-
-/* Container */
-.theme-switcher {
-  /* ... */
-
-  /* Switch */
-  .theme-switcher__field {
-    /* ... */
-
-    /* Slider */
-    .field__switch {
-      /* ... */
-    }
-  }
-
-  /* Icon - Base */
-  .theme-switcher__icon {
-    /* ... */
-  }
-
-  /* Dark variant */
-  .theme-switcher__icon--dark {
-    /* ... */
-  }
-
-  /* Light variant */
-  .theme-switcher__icon--light {
-    /* ... */
-  }
-}
-
-/* ... */
-```
-
-```jsx
-// MyComponent.{jsx|tsx}
-
-/**
- * With custom CSS file only
- *
- * Assuming MyComponent.{css|jsx|tsx} under:
- * - <root>/css/MyComponent.css
- * - <root>/components/MyComponent.{jsx|tsx}
- */
-import '../css/MyComponent.css';
-
-// ...
-
-return (
-  //...
-  <ThemeSwitcher iconDark={<span>foo</span>} iconLight={<span>bar</span>} />
-  //...
+export const AdaptiveToggle = () => (
+  <ThemeSwitcher
+    iconLight={{
+      light: <span>☀️ Day</span>,
+      dark: <span>🌤️ Dim</span>,
+    }}
+    iconDark={{
+      light: <span>🌘 Dusk</span>,
+      dark: <span>🌙 Night</span>,
+    }}
+    style={{
+      container: 'my-container',
+      field: {
+        light: 'my-field my-field--light bg-yellow-300',
+        dark: 'my-field my-field--dark bg-red-300',
+      },
+    }}
+  />
 );
 ```
 
-- Icon variants:
+<details>
+<summary><strong>Default BEM CSS Class Reference</strong></summary>
 
-```jsx
-// MyComponent.{jsx|tsx}
+If you prefer styling purely via external stylesheets without utility classes, target the built-in class hooks:
 
-  // ...
-
-  const theme = useThemeContext();
-
-  // ...
-
-  return (
-    //...
-    {/* Different icons according to the current theme */}
-    <ThemeSwitcher
-      iconDark={{
-        // Explicit definition
-        dark: <>{'>8-|'}</>,
-        light: <>{'D:-)'}</>
-      }}
-      iconLight={
-        // Conditional rendering
-        theme === 'light' ?
-          <h2>Light</h2> :
-          <>☀️</>
-      }
-    />
-    //...
-  );
+```css
+.theme-switcher {
+  /* Root wrapper */
+}
+.theme-switcher__field {
+  /* Headless UI Switch track */
+}
+.field__switch {
+  /* Sliding thumb */
+}
+.theme-switcher__icon {
+  /* Base icon wrapper */
+}
+.theme-switcher__icon--light {
+  /* Light icon modifier */
+}
+.theme-switcher__icon--dark {
+  /* Dark icon modifier */
+}
 ```
+</details>
 
-### API
+---
 
-#### Props
+## API Reference
 
-- `iconDark`
+### `<ThemeProvider />`
 
-  ```ts
-  ReactNode | { darkIcon?: ReactNode, lightIcon?: ReactNode }
-  ```
+Context provider that initializes theme detection (`prefers-color-scheme` + storage lookup), toggles the `.dark` class on the root document, and broadcasts updates via `useThemeContext()`.
 
-  Defines the dark theme icon or its variants
+### `useThemeContext()`
 
-- `iconLight`
+Returns the current active theme string (`'light' | 'dark'`). Must be called within a `<ThemeProvider />` tree.
 
-  ```ts
-  ReactNode | { darkIcon?: ReactNode, lightIcon?: ReactNode }
-  ```
+### `<ThemeSwitcher />` Props
 
-  Defines the light theme icon or its variants
+| Prop | Type | Required | Description |
+| :--- | :--- | :---: | :--- |
+| `iconLight` | `ReactNode \| { light?: ReactNode; dark?: ReactNode }` | Yes | Icon or label rendered for the light theme state (or theme-specific variants). |
+| `iconDark` | `ReactNode \| { light?: ReactNode; dark?: ReactNode }` | Yes | Icon or label rendered for the dark theme state (or theme-specific variants). |
+| `style` | `ThemeSwitcherStyle` | No | Slot-level class overrides (`string` or `{ light?: string; dark?: string }`). |
 
-- `style` (optional)
+#### `ThemeSwitcherStyle` Slots
 
-  [See below](#style)
+| Slot Key | Type | Target Element |
+| :--- | :--- | :--- |
+| `container` | `string \| { light?: string; dark?: string }` | Outer wrapper container. |
+| `field` | `string \| { light?: string; dark?: string }` | Headless UI `Switch` track background. |
+| `switch` | `string \| { light?: string; dark?: string }` | Sliding toggle thumb inside the track. |
+| `iconLight` | `string \| { light?: string; dark?: string }` | Wrapper around `iconLight`. |
+| `iconDark` | `string \| { light?: string; dark?: string }` | Wrapper around `iconDark`. |
 
-  Defines the component CSS classes
+---
 
-#### Style
+## Local Development & Contributing
 
-- `container` (optional)
+Requires **Node.js `>=22 <=22.20.0`** and **npm `>=10`**. See [CONTRIBUTING.md](./.github/CONTRIBUTING.md) for commit and PR guidelines.
 
-  ```ts
-  string;
-  ```
+| Command | Description |
+| :--- | :--- |
+| `npm install` | Installs package dependencies and configures Husky git hooks. |
+| `npm run lint` | Runs ESLint auto-fix and Prettier formatting/validation. |
+| `npm run test` | Runs **Jest** unit & React Testing Library suites in watch mode. |
+| `npm run test:ci` | Runs deterministic **Jest** tests for CI pipelines. |
+| `npm run build` | Cleans `dist/` and bundles ESM output + `.d.ts` declarations via **Rollup**. |
+| `npm run deploy` | Publishes the package to NPM with `--provenance --access public`. |
 
-  Defines the component container
+---
 
-- `field` (optional)
+## License
 
-  ```ts
-  { dark?: ReactNode, light?: ReactNode }
-  ```
-
-  Defines the component `Switch` child (slider backgorund) variants
-
-- `iconDark` (optional)
-
-  ```ts
-  { dark?: ReactNode, light?: ReactNode }
-  ```
-
-  Defines the component dark icon variants
-
-- `iconLight` (optional)
-
-  ```ts
-  { dark?: ReactNode, light?: ReactNode }
-  ```
-
-  Defines the component light icon variants
-
-- `switch` (optional)
-
-  ```ts
-  { dark?: ReactNode, light?: ReactNode }
-  ```
-
-  Defines the component slider child variants
-
-## Contributing
-
-### Setting Up
-
-On terminal, from project root:
-
-- To install dependencies
-
-```bash
-npm run install
-```
-
-- To lint the sources
-
-```bash
-npm run lint
-```
-
-- To build the production version
-
-```bash
-npm run build
-```
-
-### Tests
-
-#### Unit
-
-On terminal, from project root:
-
-- To run the unit tests in `development` mode
-
-```bash
-npm run test
-```
-
-- To run the tests in `testing` mode (staging or content-integration/delivery environments)
-
-```bash
-npm run test:ci
-```
-
-### Deploy
-
-_Theme Switcher_ is integrated and delivered to production via _GitHub Actions_ workflows pipeline, where the package is being set up, tested and built.
-Then the artifacts are deployed on _NPM_ registry available at [https://npmjs.com/package/@lc-2025/theme-switcher](https://npmjs.com/package/@lc-2025/theme-switcher).
-
-- To deploy the production version
-
-```bash
-npm run deploy
-```
-
-Please read more about required best practices on the specific [contributing reference document](./.github/CONTRIBUTING.md).
+Released under the [MIT License](./LICENSE).
